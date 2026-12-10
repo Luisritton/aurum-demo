@@ -197,11 +197,11 @@ export function AvailablePanel({ o, accounts, monthLabel, goal, onGoalChange, in
         )}
       </div>
 
-      <div className="relative mt-1">
+      <div className="@container relative mt-1">
         <Money
           value={o.isCurrent ? o.available : o.incomeMonth - o.spentMonth}
           animate
-          className="cn-font-heading text-[2.6rem] leading-tight font-semibold sm:text-5xl"
+          className="cn-font-heading text-[clamp(1.75rem,13cqw,3rem)] leading-tight font-semibold"
         />
       </div>
 

@@ -6,7 +6,13 @@
 
 Um painel de finanças pessoais pensado para o dia a dia no Brasil: fatura de cartão com fechamento e vencimento, compras parceladas, CDI e divisão de contas com amigos.
 
-> **Este repositório contém apenas a versão de demonstração.** Todos os nomes, contas, cartões e valores são fictícios. Não há login nem banco de dados: as mudanças ficam só na memória e somem ao recarregar a página.
+Criei o Aurum para mim e uso a versão completa todos os dias. **O app completo é privado e ainda não está aberto ao público.** Este repositório é uma demonstração separada, feita para qualquer pessoa testar.
+
+> **Só demonstração.** Todos os nomes, contas, cartões e valores são fictícios. Não há cadastro nem banco de dados: as mudanças ficam só na memória e somem ao recarregar a página.
+
+**Como testar:** abra a demonstração e clique em **Testar o app**.
+
+![Primeira página da demonstração, com o botão de teste](docs/screenshots/welcome.webp)
 
 ![Tela inicial](docs/screenshots/home.webp)
 
@@ -41,6 +47,14 @@ Um painel de finanças pessoais pensado para o dia a dia no Brasil: fatura de ca
 
 ![Início, calculadora de divisão e investimentos no celular](docs/screenshots/mobile.webp)
 
+## Testes
+
+```bash
+npm test
+```
+
+Os testes cobrem datas de fatura, parcelas, pagamentos e divisão de contas, inclusive os centavos que sobram: R$ 100 em 3 parcelas dá 33,34 + 33,33 + 33,33.
+
 ## Como rodar no seu computador
 
 É preciso ter o Node.js 20.9 ou mais novo. Não há chaves nem variáveis de ambiente para configurar.
@@ -63,9 +77,15 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui com Bas
 | Caminho | Conteúdo |
 | --- | --- |
 | `src/app` | Páginas e a rota do CDI |
+| `src/components/welcome` | Primeira página da demonstração |
 | `src/components` | Telas e componentes da interface |
 | `src/lib/finance` | Cálculos: faturas, parcelas, relatórios, divisões e investimentos |
 | `src/lib/finance/sample.ts` | Os dados fictícios, gerados a partir da data de hoje |
+| `tests` | Testes automatizados dos cálculos |
+
+## Como eu fiz
+
+O código foi escrito com ajuda de IA (Claude). Eu defini o que o app deveria fazer e as regras, revisei o resultado e testei. Continuo melhorando com base no meu uso diário.
 
 ## Licença
 

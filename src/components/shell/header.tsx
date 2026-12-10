@@ -229,7 +229,7 @@ function UserMenu({ name }: { name: string }) {
 export function Header() {
   const pathname = usePathname();
   const item = findNavItem(pathname);
-  const isHome = pathname === "/";
+  const isHome = pathname === "/inicio";
   const { now, privacy, togglePrivacy, setCommandOpen } = useAppState();
   const { resolvedTheme, setTheme } = useTheme();
   const name = "Visitante";

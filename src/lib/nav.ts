@@ -29,7 +29,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Visão geral",
     items: [
       {
-        href: "/",
+        href: "/inicio",
         label: "Início",
         icon: LayoutDashboard,
         description: "Seu resumo financeiro do mês.",
@@ -125,5 +125,5 @@ export const SETTINGS_ITEM: NavItem = {
 export const ALL_NAV_ITEMS: NavItem[] = [...NAV_GROUPS.flatMap((g) => g.items), SETTINGS_ITEM];
 
 export function findNavItem(pathname: string) {
-  return ALL_NAV_ITEMS.find((i) => (i.href === "/" ? pathname === "/" : pathname.startsWith(i.href)));
+  return ALL_NAV_ITEMS.find((i) => pathname.startsWith(i.href));
 }

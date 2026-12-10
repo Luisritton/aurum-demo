@@ -11,7 +11,7 @@ import { useAppState } from "@/lib/app-state";
 import { ALL_NAV_ITEMS, NAV_GROUPS, SETTINGS_ITEM } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
-const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+const isActive = (pathname: string, href: string) => pathname.startsWith(href);
 
 function Tab({ pathname, href, label, icon: Icon }: { pathname: string; href: string; label: string; icon: typeof Menu }) {
   const active = isActive(pathname, href);
@@ -30,7 +30,7 @@ export function MobileNav() {
   const { resolvedTheme, setTheme } = useTheme();
   const [moreOpen, setMoreOpen] = React.useState(false);
 
-  const main = ["/", "/lancamentos", "/cartoes"].map((h) => ALL_NAV_ITEMS.find((i) => i.href === h)!);
+  const main = ["/inicio", "/lancamentos", "/cartoes"].map((h) => ALL_NAV_ITEMS.find((i) => i.href === h)!);
   const moreActive = !main.some((i) => isActive(pathname, i.href));
 
   return (

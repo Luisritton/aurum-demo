@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Aurum · Controle financeiro",
     short_name: "Aurum",
     description: "Cartões, contas, faturas e metas num só lugar.",
-    start_url: "/",
+    start_url: "/inicio",
     scope: "/",
     display: "standalone",
     orientation: "portrait",

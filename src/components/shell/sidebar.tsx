@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
 
 function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+  return pathname.startsWith(href);
 }
 
 function SidebarLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {

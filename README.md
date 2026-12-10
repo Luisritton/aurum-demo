@@ -6,9 +6,15 @@
 
 A personal finance dashboard built around how money works in Brazil: credit card statements with closing and due dates, interest-free installments, the CDI rate and splitting the bill with friends.
 
-> **This repository contains the demo version only.** Every name, bank account, card and amount is fictional. There is no login and no database: changes live in memory and disappear when you reload the page.
+I built Aurum for myself and use the full version every day. **The full app is private and not open to the public yet.** This repository is a separate demo, made so that anyone can try it.
+
+> **Demo only.** Every name, bank account, card and amount is fictional. There is no sign-up and no database: changes live in memory and disappear when you reload the page.
+
+**How to try it:** open the demo and click **Try the demo**. The first page also has the menu translated into English.
 
 The interface is in Brazilian Portuguese.
+
+![First page of the demo, with the Try the demo button](docs/screenshots/welcome.webp)
 
 ![Home screen](docs/screenshots/home.webp)
 
@@ -43,6 +49,14 @@ The interface is in Brazilian Portuguese.
 
 ![Home, bill calculator and investments on a phone](docs/screenshots/mobile.webp)
 
+## Tests
+
+```bash
+npm test
+```
+
+The tests cover statement dates, installments, payments and bill splitting, including the leftover cents: R$ 100 in 3 installments is 33.34 + 33.33 + 33.33.
+
 ## Run it locally
 
 You need Node.js 20.9 or newer. There are no keys or environment variables to set.
@@ -65,9 +79,15 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui on Base
 | Path | Contents |
 | --- | --- |
 | `src/app` | Pages and the CDI route |
+| `src/components/welcome` | First page of the demo |
 | `src/components` | Screens and interface components |
 | `src/lib/finance` | Calculations: statements, installments, reports, splits and investments |
 | `src/lib/finance/sample.ts` | The fictional data, generated from today's date |
+| `tests` | Automated tests of the calculations |
+
+## How I built it
+
+The code was written with AI assistance (Claude). I defined what the app should do and its rules, reviewed the output and tested it. I keep improving it based on my own daily use.
 
 ## License
 
