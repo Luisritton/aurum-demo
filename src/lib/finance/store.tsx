@@ -8,6 +8,7 @@ import { buildSampleData } from "./sample";
 import { applyCategorySettings, type CategoryId, type CategorySetting } from "@/lib/categories";
 import { autoLaunchDue, billKey, dateIn } from "./calc";
 import type { Account, BillPayment, CreditCard, ExpectedIncome, FinanceData, FixedBill, Goal, GoalContribution, Investment, InvestmentEvent, Movement, Settlement, Split, SplitGroup, Transaction } from "./types";
+import { splitEqually } from "./splits";
 
 const uid = () => crypto.randomUUID();
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -546,9 +547,9 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         const tx = cur?.transactions.find((t) => t.id === txId);
         if (!cur || !tx?.cardId || !tx.installments) return { error: "Compra não encontrada." };
         const total = tx.installments;
-        const parcel = round2(tx.amount / total);
         const keep = total - count;
-        const value = round2(parcel * count - discount);
+        const keptAmount = round2(splitEqually(tx.amount, total).slice(0, Math.max(0, keep)).reduce((s, p) => s + p, 0));
+        const value = round2(tx.amount - keptAmount - discount);
         if (count < 1 || keep < 0) return { error: "Número de parcelas inválido." };
         if (value <= 0) return { error: "O desconto não pode ser maior que o valor das parcelas." };
         // As parcelas que ficam seguem iguais; as antecipadas viram uma compra à vista na fatura aberta.
@@ -561,7 +562,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
           categoryId: tx.categoryId,
           cardId: tx.cardId,
         };
-        const kept: Transaction | null = keep > 0 ? { ...tx, amount: round2(parcel * keep), installments: keep > 1 ? keep : undefined } : null;
+        const kept: Transaction | null = keep > 0 ? { ...tx, amount: keptAmount, installments: keep > 1 ? keep : undefined } : null;
         const next: FinanceData = {
           ...cur,
           transactions: sortTx([extra, ...cur.transactions.flatMap((t) => (t.id === txId ? (kept ? [kept] : []) : [t]))]),

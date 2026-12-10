@@ -1,6 +1,7 @@
 // Cálculos da tela de Parcelamentos: compras parceladas nos cartões, parcelamentos com outras pessoas
 // e "outros parcelamentos" (contas fixas com data de fim, como empréstimos e financiamentos).
 import { billActiveIn, billPaidKey, cardCharges, cardSummary, dateIn, debtParcelIn, firstDueDate, startOfDay } from "./calc";
+import { splitEqually } from "./splits";
 import type { CreditCard, FinanceData, FixedBill, Transaction } from "./types";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -59,7 +60,7 @@ export function cardPlans(data: FinanceData, now: Date): CardPlan[] {
     const first = firstDueDate(card, tx.date);
     const dues = Array.from({ length: total }, (_, k) => dateIn(first.getFullYear(), first.getMonth() + k, card.dueDay));
     const done = dues.filter((d) => d < today).length;
-    const parcel = round2(tx.amount / total);
+    const parcels = splitEqually(tx.amount, total);
     const last = dues[total - 1];
     const finished = done >= total;
     out.push({
@@ -70,8 +71,8 @@ export function cardPlans(data: FinanceData, now: Date): CardPlan[] {
       total,
       done,
       current: Math.min(done + 1, total),
-      parcel,
-      remaining: round2(parcel * (total - done)),
+      parcel: parcels[Math.min(done, total - 1)],
+      remaining: round2(parcels.slice(done).reduce((s, p) => s + p, 0)),
       last,
       finished,
       endsThisMonth: !finished && sameMonth(last, now),
@@ -192,7 +193,7 @@ export function simulatePurchase(data: FinanceData, now: Date, cardId: string, a
   const withTx: FinanceData = { ...data, transactions: [tx, ...data.transactions] };
   const before = cardSummary(data, card, now);
   const after = cardSummary(withTx, card, now);
-  const parcel = round2(amount / installments);
+  const parcel = splitEqually(amount, installments)[0];
   const first = firstDueDate(card, now);
   return {
     parcel,

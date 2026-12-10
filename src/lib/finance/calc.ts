@@ -1,7 +1,7 @@
 // Cálculos do app. Funções puras: recebem os dados e a data de hoje.
 import { CATEGORIES, type CategoryId } from "@/lib/categories";
 import type { CreditCard, FinanceData, FixedBill, Transaction } from "./types";
-import { myShareOf, owedToPeople, shareFactors } from "./splits";
+import { myShareOf, owedToPeople, shareFactors, splitEqually } from "./splits";
 
 const DAY = 86_400_000;
 export const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -43,12 +43,13 @@ export function cardCharges(data: FinanceData): CardCharge[] {
     if (!card) continue;
     const first = firstDueDate(card, tx.date);
     const total = tx.installments ?? 1;
+    const parcels = splitEqually(tx.amount, total); // os centavos que sobram vão para as primeiras parcelas
     for (let k = 0; k < total; k++) {
       out.push({
         tx,
         cardId: card.id,
         due: dateIn(first.getFullYear(), first.getMonth() + k, card.dueDay),
-        amount: round2(tx.amount / total),
+        amount: parcels[k],
         n: k + 1,
         total,
       });
@@ -565,8 +566,8 @@ export function activeInstallments(data: FinanceData, card: CreditCard, now: Dat
       const first = firstDueDate(card, t.date);
       const dues = Array.from({ length: total }, (_, k) => dateIn(first.getFullYear(), first.getMonth() + k, card.dueDay));
       const done = dues.filter((d) => d < today).length;
-      const parcel = round2(t.amount / total);
-      return { tx: t, total, done, parcel, remaining: round2(parcel * (total - done)), last: dues[total - 1] };
+      const parcels = splitEqually(t.amount, total);
+      return { tx: t, total, done, parcel: parcels[Math.min(done, total - 1)], remaining: round2(parcels.slice(done).reduce((s, p) => s + p, 0)), last: dues[total - 1] };
     })
     .filter((x) => x.done < x.total)
     .sort((a, b) => a.last.getTime() - b.last.getTime());
