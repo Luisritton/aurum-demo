@@ -1,0 +1,235 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Aurum — sistema de design
+ * Fintech premium: tons neutros quentes + dourado como única cor de destaque.
+ * Para ajustar o tom do dourado em todo o app, mude --gold-* abaixo.
+ */
+
+:root {
+  /* Dourado (base da marca) */
+  --gold-300: oklch(0.88 0.09 88);
+  --gold-400: oklch(0.82 0.12 86);
+  --gold-500: oklch(0.74 0.13 82);
+  --gold-600: oklch(0.64 0.12 78);
+  --gold-700: oklch(0.52 0.1 74);
+
+  --radius: 0.875rem;
+
+  /* Tema claro */
+  --background: oklch(0.982 0.004 85);
+  --foreground: oklch(0.2 0.012 70);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--foreground);
+  --primary: var(--gold-600);
+  --primary-foreground: oklch(0.99 0.005 85);
+  --secondary: oklch(0.955 0.008 85);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.955 0.006 85);
+  --muted-foreground: oklch(0.5 0.012 70);
+  --accent: oklch(0.95 0.03 88);
+  --accent-foreground: oklch(0.38 0.08 74);
+  --destructive: oklch(0.58 0.2 27);
+  --border: oklch(0.2 0.02 70 / 9%);
+  --input: oklch(0.2 0.02 70 / 12%);
+  --ring: var(--gold-500);
+
+  /* Cores de significado financeiro */
+  --income: oklch(0.6 0.14 155);
+  --expense: oklch(0.6 0.19 25);
+  --warning: oklch(0.72 0.15 65);
+
+  /* Gráficos: dourado + neutros quentes e tons complementares */
+  --chart-1: var(--gold-500);
+  --chart-2: oklch(0.6 0.1 200);
+  --chart-3: oklch(0.62 0.12 300);
+  --chart-4: oklch(0.65 0.13 150);
+  --chart-5: oklch(0.65 0.16 25);
+
+  /* Categorias de gasto: paleta validada (daltonismo e contraste) — ordem fixa, nunca reordenar */
+  --cat-1: #2a78d6;
+  --cat-2: #eb6834;
+  --cat-3: #1baf7a;
+  --cat-4: #eda100;
+  --cat-5: #e87ba4;
+  --cat-6: #008300;
+  --cat-7: #6250d6;
+  --cat-8: #e34948;
+  /* 9 a 12: categorias criadas pelo usuário (validadas junto com as 8) */
+  --cat-9: #0f8fa6;
+  --cat-10: #7d8f00;
+  --cat-11: #a8329c;
+  --cat-12: #a8601f;
+
+  --sidebar: oklch(0.97 0.006 85);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--gold-600);
+  --sidebar-primary-foreground: oklch(0.99 0.005 85);
+  --sidebar-accent: oklch(0.93 0.025 88);
+  --sidebar-accent-foreground: oklch(0.32 0.07 74);
+  --sidebar-border: oklch(0.2 0.02 70 / 8%);
+  --sidebar-ring: var(--gold-500);
+
+  --gold-gradient: linear-gradient(135deg, var(--gold-400), var(--gold-600));
+  --surface-glow: radial-gradient(60rem 30rem at 0% -10%, oklch(0.82 0.12 86 / 10%), transparent 60%);
+}
+
+.dark {
+  --background: oklch(0.145 0.006 75);
+  --foreground: oklch(0.95 0.008 85);
+  --card: oklch(0.185 0.007 75);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.2 0.008 75);
+  --popover-foreground: var(--foreground);
+  --primary: var(--gold-400);
+  --primary-foreground: oklch(0.2 0.03 70);
+  --secondary: oklch(0.23 0.008 75);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.23 0.008 75);
+  --muted-foreground: oklch(0.68 0.012 80);
+  --accent: oklch(0.82 0.12 86 / 12%);
+  --accent-foreground: var(--gold-300);
+  --destructive: oklch(0.68 0.19 25);
+  --border: oklch(1 0 0 / 8%);
+  --input: oklch(1 0 0 / 11%);
+  --ring: var(--gold-400);
+
+  --income: oklch(0.74 0.15 155);
+  --expense: oklch(0.7 0.17 25);
+  --warning: oklch(0.8 0.14 70);
+
+  --chart-1: var(--gold-400);
+  --chart-2: oklch(0.72 0.1 200);
+  --chart-3: oklch(0.7 0.12 300);
+  --chart-4: oklch(0.74 0.13 150);
+  --chart-5: oklch(0.72 0.15 25);
+
+  --cat-1: #3987e5;
+  --cat-2: #d95926;
+  --cat-3: #199e70;
+  --cat-4: #c98500;
+  --cat-5: #d55181;
+  --cat-6: #0ca30c;
+  --cat-7: #9085e9;
+  --cat-8: #e66767;
+  --cat-9: #1aa6bd;
+  --cat-10: #8a9c00;
+  --cat-11: #c455b8;
+  --cat-12: #c07a3a;
+
+  --sidebar: oklch(0.165 0.006 75);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--gold-400);
+  --sidebar-primary-foreground: oklch(0.2 0.03 70);
+  --sidebar-accent: oklch(0.82 0.12 86 / 10%);
+  --sidebar-accent-foreground: var(--gold-300);
+  --sidebar-border: oklch(1 0 0 / 7%);
+  --sidebar-ring: var(--gold-400);
+
+  --surface-glow: radial-gradient(60rem 30rem at 0% -10%, oklch(0.82 0.12 86 / 7%), transparent 60%);
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-geist-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-income: var(--income);
+  --color-expense: var(--expense);
+  --color-warning: var(--warning);
+  --color-gold-300: var(--gold-300);
+  --color-gold-400: var(--gold-400);
+  --color-gold-500: var(--gold-500);
+  --color-gold-600: var(--gold-600);
+  --color-gold-700: var(--gold-700);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: calc(var(--radius) - 2px);
+  --radius-xl: var(--radius);
+  --radius-2xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground;
+    background-image: var(--surface-glow);
+    background-attachment: fixed;
+    font-feature-settings: "ss01", "cv11";
+  }
+  .cn-font-heading {
+    font-family: var(--font-heading);
+    letter-spacing: -0.01em;
+  }
+}
+
+@utility text-gold-gradient {
+  background: var(--gold-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility bg-gold-gradient {
+  background: var(--gold-gradient);
+}
+
+/* Valores em dinheiro: algarismos de mesma largura para alinhar colunas */
+@utility money {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
