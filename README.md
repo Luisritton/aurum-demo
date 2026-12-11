@@ -10,7 +10,7 @@ I built Aurum for myself and use the full version every day. **The full app is p
 
 > **Demo only.** Every name, bank account, card and amount is fictional. There is no sign-up and no database: changes live in memory and disappear when you reload the page.
 
-**How to try it:** open the demo and click **Try the demo**. The first page also has the menu translated into English.
+**How to try it:** open the [live demo](https://aurum-demo-one.vercel.app/?lang=en) and click **Try the demo**. The first page also has the menu translated into English.
 
 The interface is in Brazilian Portuguese.
 

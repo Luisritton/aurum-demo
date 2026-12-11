@@ -10,7 +10,7 @@ Criei o Aurum para mim e uso a versão completa todos os dias. **O app completo 
 
 > **Só demonstração.** Todos os nomes, contas, cartões e valores são fictícios. Não há cadastro nem banco de dados: as mudanças ficam só na memória e somem ao recarregar a página.
 
-**Como testar:** abra a demonstração e clique em **Testar o app**.
+**Como testar:** abra a [demonstração online](https://aurum-demo-one.vercel.app/?lang=pt) e clique em **Testar o app**.
 
 ![Primeira página da demonstração, com o botão de teste](docs/screenshots/welcome.webp)
 
