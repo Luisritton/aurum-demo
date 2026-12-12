@@ -3,16 +3,17 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Archive, ArchiveRestore, ArrowLeft, CalendarCheck2, CalendarClock, ChevronLeft, ChevronRight, Pencil, ShoppingCart, SlidersHorizontal, Trash2 } from "lucide-react";
+import { AlertTriangle, Archive, ArchiveRestore, ArrowLeft, CalendarCheck2, CalendarClock, ChevronLeft, ChevronRight, Pencil, ShoppingCart, SlidersHorizontal, Trash2, Undo2 } from "lucide-react";
 
 import { CreditCardArt } from "@/components/home/credit-card-art";
 import { Panel, PanelSkeleton } from "@/components/home/panel";
 import { Money } from "@/components/money";
 import { Button } from "@/components/ui/button";
 import { CATEGORIES, categoryById } from "@/lib/categories";
-import { activeInstallments, BILL_STATUS_LABEL, cardBills, cardSummary, type Bill } from "@/lib/finance/calc";
+import { activeInstallments, BILL_STATUS_LABEL, cardBills, cardSummary, refundedAmount, type Bill } from "@/lib/finance/calc";
 import { useFinance } from "@/lib/finance/use-finance";
 import { cn } from "@/lib/utils";
+import { openRefund } from "@/components/refunds/refund-dialog";
 import { AdjustUsedDialog } from "./adjust-used-dialog";
 import { CardFormSheet } from "./card-form-sheet";
 import { STATUS_STYLE } from "./cards-page";
@@ -240,8 +241,14 @@ export function CardDetail({ id }: { id: string }) {
                       )}
                     </p>
                   )}
+                  {bill.carriedCredit > 0 && (
+                    <p className="text-xs text-muted-foreground">
+                      Já descontado: <Money value={bill.carriedCredit} className="font-medium text-income" /> de crédito que sobrou da fatura anterior.
+                    </p>
+                  )}
                   {bill.status === "aberta" && <p className="text-xs text-muted-foreground">Ainda recebendo compras até o fechamento.</p>}
                 </div>
+                <div className="flex flex-wrap gap-2 sm:flex-col sm:items-stretch">
                 {bill.remaining > 0 && (
                   <Button
                     onClick={() => setPaying(bill)}
@@ -251,6 +258,10 @@ export function CardDetail({ id }: { id: string }) {
                     {bill.status === "aberta" ? "Adiantar pagamento" : "Pagar fatura"}
                   </Button>
                 )}
+                  <Button variant="outline" className="h-10 gap-1.5" onClick={() => openRefund({ source: `card:${card.id}`, billDue: bill.due.getTime() })}>
+                    <Undo2 className="size-4" /> Reembolso
+                  </Button>
+                </div>
               </div>
 
               <div className="mt-5">
@@ -262,23 +273,42 @@ export function CardDetail({ id }: { id: string }) {
                 ) : (
                   <ul className="flex max-h-[28rem] flex-col overflow-y-auto pr-1">
                     {bill.charges.map((c, k) => {
+                      const refund = c.tx.kind === "refund";
                       const cat = categoryById(c.tx.categoryId);
-                      const Icon = cat.icon;
+                      const Icon = refund ? Undo2 : cat.icon;
+                      const color = refund ? "var(--income)" : cat.color;
+                      const day = c.tx.date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" });
                       return (
-                        <li key={`${c.tx.id}-${k}`} className="flex items-center gap-3 border-b border-border/60 py-2.5 last:border-0">
-                          <span className="grid size-9 shrink-0 place-items-center rounded-xl" style={{ background: `color-mix(in oklch, ${cat.color} 18%, transparent)`, color: cat.color }}>
+                        <li key={`${c.tx.id}-${k}`} className="group flex items-center gap-3 border-b border-border/60 py-2.5 last:border-0">
+                          <span className="grid size-9 shrink-0 place-items-center rounded-xl" style={{ background: `color-mix(in oklch, ${color} 18%, transparent)`, color }}>
                             <Icon className="size-4" />
                           </span>
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium">
+                              {refund && <span className="text-income">Reembolso · </span>}
                               {c.tx.description}
                               {c.total > 1 && <span className="font-normal text-muted-foreground"> · parcela {c.n}/{c.total}</span>}
                             </p>
                             <p className="text-[11px] text-muted-foreground">
-                              {cat.label} · comprado em {c.tx.date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" })}
+                              {refund ? `${c.tx.categoryId === "anterior" ? "Compra antiga, fora do app" : cat.label} · creditado em ${day}` : `${cat.label} · comprado em ${day}`}
+                              {!refund && refundedAmount(data, c.tx.id) > 0 && (
+                                <span className="text-income">
+                                  {" "}· reembolsado <Money value={refundedAmount(data, c.tx.id)} /> de <Money value={c.tx.amount} />
+                                </span>
+                              )}
                             </p>
                           </div>
-                          <Money value={c.amount} className="text-sm font-semibold" />
+                          <Money value={c.amount} signed={refund} className={cn("text-sm font-semibold", refund && "text-income")} />
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={refund ? `Editar reembolso de ${c.tx.description}` : `Reembolsar ${c.tx.description}`}
+                            title={refund ? "Editar reembolso" : "Reembolsar"}
+                            className="text-muted-foreground"
+                            onClick={() => openRefund(refund ? { edit: c.tx } : { txId: c.tx.id })}
+                          >
+                            <Undo2 className="size-3.5" />
+                          </Button>
                         </li>
                       );
                     })}

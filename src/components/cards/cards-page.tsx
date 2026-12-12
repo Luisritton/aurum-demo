@@ -16,6 +16,7 @@ import {
   Scale,
   SlidersHorizontal,
   Trash2,
+  Undo2,
   Wallet,
 } from "lucide-react";
 
@@ -34,6 +35,7 @@ import { activeAccounts, BILL_STATUS_LABEL, cardSummary, type CardSummary } from
 import type { Account, CreditCard } from "@/lib/finance/types";
 import { useFinance } from "@/lib/finance/use-finance";
 import { cn } from "@/lib/utils";
+import { openRefund } from "@/components/refunds/refund-dialog";
 import { AccountFormSheet } from "./account-form-sheet";
 import { AccountTile } from "./account-tile";
 import { AdjustUsedDialog } from "./adjust-used-dialog";
@@ -297,6 +299,9 @@ export function CardsPage() {
                 <DropdownMenuContent align="end" className="w-52">
                   <DropdownMenuItem onClick={() => setAdjust(a)}>
                     <Scale /> Ajustar saldo
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => openRefund({ source: `account:${a.id}` })}>
+                    <Undo2 /> Reembolso recebido
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setTransfer({ open: true, fromId: a.id })} disabled={accounts.length < 2}>
                     <ArrowLeftRight /> Transferir daqui

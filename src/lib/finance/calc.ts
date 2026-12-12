@@ -34,17 +34,39 @@ export function closingForDue(card: CreditCard, due: Date) {
 
 export type CardCharge = { tx: Transaction; cardId: string; due: Date; amount: number; n: number; total: number };
 
-/** Abre cada compra no cartão nas cobranças de cada fatura (parcelas mês a mês). */
+/* ---------- Reembolsos ---------- */
+
+export const refundsOf = (data: FinanceData, txId: string) => data.transactions.filter((t) => t.kind === "refund" && t.refundOf === txId);
+/** Quanto de uma compra já foi reembolsado (créditos + parcelas canceladas). */
+export const refundedAmount = (data: FinanceData, txId: string, exceptId?: string) =>
+  round2(sum(refundsOf(data, txId).filter((r) => r.id !== exceptId)));
+/** Parcelas canceladas por reembolso: a partir de qual parcela (Infinity = nenhuma). */
+export function cancelledFrom(data: FinanceData, txId: string) {
+  let from = Infinity;
+  for (const r of refundsOf(data, txId)) if (r.cancelFrom && r.cancelFrom < from) from = r.cancelFrom;
+  return from;
+}
+/** Quantas parcelas de fato cobradas (descontando as canceladas por reembolso). */
+export const chargedInstallments = (data: FinanceData, tx: Transaction) => Math.min(tx.installments ?? 1, cancelledFrom(data, tx.id) - 1);
+/** Reembolso que vira crédito (na fatura ou no saldo). O que cancela parcelas não vira crédito. */
+export const isCreditRefund = (t: Transaction) => t.kind === "refund" && !t.cancelFrom;
+
+/** Abre cada compra no cartão nas cobranças de cada fatura (parcelas mês a mês). Reembolso entra negativo na fatura aberta. */
 export function cardCharges(data: FinanceData): CardCharge[] {
   const out: CardCharge[] = [];
   for (const tx of data.transactions) {
-    if (tx.kind !== "expense" || !tx.cardId) continue;
+    if (!tx.cardId || (tx.kind !== "expense" && !isCreditRefund(tx))) continue;
     const card = data.cards.find((c) => c.id === tx.cardId);
     if (!card) continue;
     const first = firstDueDate(card, tx.date);
+    if (tx.kind === "refund") {
+      out.push({ tx, cardId: card.id, due: first, amount: -tx.amount, n: 1, total: 1 });
+      continue;
+    }
     const total = tx.installments ?? 1;
     const parcels = splitEqually(tx.amount, total); // os centavos que sobram vão para as primeiras parcelas
-    for (let k = 0; k < total; k++) {
+    const upTo = chargedInstallments(data, tx);
+    for (let k = 0; k < upTo; k++) {
       out.push({
         tx,
         cardId: card.id,
@@ -69,6 +91,8 @@ export type Bill = {
   remaining: number;
   status: BillStatus;
   charges: CardCharge[];
+  /** Crédito de reembolso que sobrou da fatura anterior e foi descontado desta. */
+  carriedCredit: number;
 };
 
 export const BILL_STATUS_LABEL: Record<BillStatus, string> = {
@@ -86,13 +110,30 @@ export function cardBills(data: FinanceData, card: CreditCard, now: Date, charge
   const dues = new Set(mine.map((c) => startOfDay(c.due).getTime()));
   // A fatura aberta agora sempre aparece, mesmo sem compras.
   dues.add(startOfDay(firstDueDate(card, now)).getTime());
-  return [...dues]
-    .sort((a, b) => a - b)
+  // Crédito de reembolso maior que a fatura: a sobra passa para a fatura seguinte (que aparece mesmo sem compras).
+  const sorted = [...dues].sort((a, b) => a - b);
+  const carriedIn = new Map<number, number>();
+  let carry = 0;
+  let extra = false;
+  for (let i = 0; i < sorted.length; i++) {
+    const t = sorted[i];
+    if (carry) carriedIn.set(t, carry);
+    const raw = round2(sum(mine.filter((c) => startOfDay(c.due).getTime() === t)) + carry);
+    carry = raw < 0 ? raw : 0;
+    // Sobrou crédito depois da última fatura: mostra uma fatura seguinte (só uma) com esse crédito.
+    if (carry && i === sorted.length - 1 && !extra) {
+      extra = true;
+      const d = new Date(t);
+      sorted.push(dateIn(d.getFullYear(), d.getMonth() + 1, card.dueDay).getTime());
+    }
+  }
+  return sorted
     .map((t) => {
       const due = new Date(t);
       const closing = closingForDue(card, due);
       const items = mine.filter((c) => startOfDay(c.due).getTime() === t).sort((a, b) => b.tx.date.getTime() - a.tx.date.getTime());
-      const amount = round2(sum(items));
+      const credit = carriedIn.get(t) ?? 0;
+      const amount = Math.max(0, round2(sum(items) + credit));
       const paid = round2(sum(data.payments.filter((p) => p.cardId === card.id && p.due === t)));
       const remaining = Math.max(0, round2(amount - paid));
       let status: BillStatus;
@@ -102,7 +143,7 @@ export function cardBills(data: FinanceData, card: CreditCard, now: Date, charge
       else if (paid > 0) status = "parcial";
       else if (amount === 0) status = "paga";
       else status = "fechada";
-      return { cardId: card.id, due, closing, amount, paid, remaining, status, charges: items };
+      return { cardId: card.id, due, closing, amount, paid, remaining, status, charges: items, carriedCredit: -credit };
     });
 }
 
@@ -270,7 +311,15 @@ export function monthSpending(data: FinanceData, y: number, m: number, opts?: { 
   // Gasto dividido: só a sua parte conta (o resto é "a receber"). full: valor cheio, como saiu da conta/cartão.
   const factors = opts?.full ? new Map<string, number>() : shareFactors(data);
   for (const tx of data.transactions) {
-    if (tx.kind !== "expense" || tx.categoryId === "anterior") continue;
+    if (tx.categoryId === "anterior") continue;
+    // Reembolso: desconta do gasto da categoria no mês em que caiu (na proporção da sua parte, se a compra foi dividida).
+    if (isCreditRefund(tx)) {
+      if (opts?.full || !sameMonth(tx.date, y, m)) continue;
+      const f = tx.refundOf ? (factors.get(tx.refundOf) ?? 1) : 1;
+      if (f > 0) out.push({ tx, date: tx.date, amount: -round2(tx.amount * f) });
+      continue;
+    }
+    if (tx.kind !== "expense") continue;
     const f = factors.get(tx.id) ?? 1;
     if (f === 0) continue;
     const total = tx.installments ?? 1;
@@ -279,7 +328,7 @@ export function monthSpending(data: FinanceData, y: number, m: number, opts?: { 
       continue;
     }
     const k = (y - tx.date.getFullYear()) * 12 + (m - tx.date.getMonth());
-    if (k >= 0 && k < total) {
+    if (k >= 0 && k < chargedInstallments(data, tx)) {
       const date = k === 0 ? tx.date : dateIn(y, m, tx.date.getDate());
       out.push({ tx, date, amount: round2((tx.amount * f) / total), n: k + 1, total });
     }
@@ -560,13 +609,14 @@ export function installmentsAhead(data: FinanceData, now: Date, cardId?: string)
 export function activeInstallments(data: FinanceData, card: CreditCard, now: Date) {
   const today = startOfDay(now);
   return data.transactions
-    .filter((t) => t.cardId === card.id && (t.installments ?? 1) > 1)
+    .filter((t) => t.kind === "expense" && t.cardId === card.id && (t.installments ?? 1) > 1)
     .map((t) => {
-      const total = t.installments!;
+      // Parcelas canceladas por reembolso saem da conta.
+      const total = chargedInstallments(data, t);
       const first = firstDueDate(card, t.date);
       const dues = Array.from({ length: total }, (_, k) => dateIn(first.getFullYear(), first.getMonth() + k, card.dueDay));
       const done = dues.filter((d) => d < today).length;
-      const parcels = splitEqually(t.amount, total);
+      const parcels = splitEqually(t.amount, t.installments!).slice(0, total);
       return { tx: t, total, done, parcel: parcels[Math.min(done, total - 1)], remaining: round2(parcels.slice(done).reduce((s, p) => s + p, 0)), last: dues[total - 1] };
     })
     .filter((x) => x.done < x.total)

@@ -52,7 +52,8 @@ export function balanceAtMonthEnd(data: FinanceData, now: Date, y: number, m: nu
   let total = sum(data.accounts.map((a) => ({ amount: a.balance })));
   for (const t of data.transactions) {
     if (!t.accountId || t.cardId || t.date < end || isNoBalance(data, t.id)) continue;
-    total -= t.kind === "income" ? t.amount : -t.amount;
+    if (t.kind === "refund" && t.cancelFrom) continue;
+    total -= t.kind === "expense" ? -t.amount : t.amount;
   }
   for (const mv of data.movements) if (mv.date >= end) total -= mv.amount;
   return Math.round(total * 100) / 100;
@@ -109,6 +110,7 @@ export function storeRanking(entries: SpendEntry[], limit = 10): Ranked[] {
   }
   return [...map.values()]
     .map((r) => ({ ...r, count: Math.max(1, r.count), pct: (r.total / total) * 100 }))
+    .filter((r) => r.total > 0)
     .sort((a, b) => b.total - a.total)
     .slice(0, limit);
 }
@@ -202,8 +204,8 @@ export function transactionsCsv(data: FinanceData, months: MonthKey[]) {
         t.date.toLocaleDateString("pt-BR"),
         esc(t.description),
         esc(categoryById(t.categoryId).label),
-        t.kind === "income" ? "Entrada" : "Gasto",
-        money(t.kind === "income" ? t.amount : -t.amount),
+        t.kind === "income" ? "Entrada" : t.kind === "refund" ? "Reembolso" : "Gasto",
+        money(t.kind === "expense" ? -t.amount : t.amount),
         esc(card ? `Cartão ${card.name}` : (acc?.name ?? "")),
         t.installments && t.installments > 1 ? String(t.installments) : "",
       ].join(";"),

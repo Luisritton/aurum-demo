@@ -62,6 +62,7 @@ export function ReportsPage() {
 
   const income = rows.reduce((s, r) => s + r.income, 0);
   const expense = rows.reduce((s, r) => s + r.expense, 0);
+  const refunds = -entries.filter((e) => e.amount < 0).reduce((s, e) => s + e.amount, 0);
   const left = income - expense;
   const savedPct = income > 0 ? (left / income) * 100 : null;
   const avg = expense / rows.length;
@@ -145,7 +146,7 @@ export function ReportsPage() {
         <Tile label="Entrou">
           <Money value={income} animate />
         </Tile>
-        <Tile label="Gastou">
+        <Tile label="Gastou" hint={refunds > 0 ? <>Reembolsos no período: <Money value={refunds} className="text-income" /></> : undefined}>
           <Money value={expense} animate />
         </Tile>
         <Tile label="Sobrou">

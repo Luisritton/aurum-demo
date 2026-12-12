@@ -146,7 +146,9 @@ function txEffect(d: FinanceData, tx: Transaction, dir: 1 | -1): FinanceData | {
     };
   }
   if (!tx.accountId || isNoBalanceTx(d, tx.id)) return d;
-  const delta = (tx.kind === "income" ? tx.amount : -tx.amount) * dir;
+  // Entrada e reembolso somam no saldo; gasto tira. Reembolso que só cancela parcelas não mexe no saldo.
+  if (tx.kind === "refund" && tx.cancelFrom) return d;
+  const delta = (tx.kind === "expense" ? -tx.amount : tx.amount) * dir;
   return { ...d, accounts: d.accounts.map((a) => (a.id === tx.accountId ? { ...a, balance: round2(a.balance + delta) } : a)) };
 }
 
@@ -351,8 +353,10 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       deleteTransactions: (ids) => {
         const cur = dataRef.current;
         if (!cur) return;
-        const gone = cur.transactions.filter((t) => ids.includes(t.id));
+        // Apagar uma compra apaga junto os reembolsos dela.
+        const gone = cur.transactions.filter((t) => ids.includes(t.id) || (t.refundOf && ids.includes(t.refundOf)));
         if (!gone.length) return;
+        ids = gone.map((t) => t.id);
         let d: FinanceData = cur;
         for (const t of gone) {
           const r = txEffect(d, t, -1);

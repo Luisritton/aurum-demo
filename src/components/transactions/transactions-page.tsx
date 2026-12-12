@@ -2,19 +2,20 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDownLeft, Check, Plus, Search, Tags, Trash2, X } from "lucide-react";
+import { ArrowDownLeft, Check, Plus, Search, Tags, Trash2, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/cards/dialogs";
 import { inputClass } from "@/components/cards/form-bits";
 import { PanelSkeleton } from "@/components/home/panel";
 import { Money } from "@/components/money";
+import { openRefund } from "@/components/refunds/refund-dialog";
 import { TransactionDialog } from "@/components/shell/quick-add";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useAppState } from "@/lib/app-state";
 import { CATEGORIES, categoryById, pickerCategories, type CategoryId } from "@/lib/categories";
-import { monthSpending } from "@/lib/finance/calc";
+import { monthSpending, refundedAmount } from "@/lib/finance/calc";
 import type { Transaction } from "@/lib/finance/types";
 import { isInBillTx, isNoBalanceTx } from "@/lib/finance/store";
 import { useFinance } from "@/lib/finance/use-finance";
@@ -22,7 +23,7 @@ import { formatMonth } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type Row = { key: string; tx: Transaction; date: Date; amount: number; n?: number; total?: number };
-type Kind = "all" | "expense" | "income";
+type Kind = "all" | "expense" | "income" | "refund";
 
 const dayTitle = (d: Date, now: Date) => {
   const diff = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86_400_000);
@@ -67,7 +68,7 @@ export function TransactionsPage() {
       .filter((e) => e.tx.id.startsWith("split:"))
       .map((e) => ({ key: e.tx.id, tx: e.tx, date: e.date, amount: e.amount })),
     ...data.transactions
-      .filter((t) => t.kind === "income" && t.date.getFullYear() === y && t.date.getMonth() === m)
+      .filter((t) => (t.kind === "income" || t.kind === "refund") && t.date.getFullYear() === y && t.date.getMonth() === m)
       .map((t) => ({ key: t.id, tx: t, date: t.date, amount: t.amount })),
   ].sort((a, b) => b.date.getTime() - a.date.getTime());
 
@@ -80,12 +81,12 @@ export function TransactionsPage() {
   const rows = all.filter(
     (r) =>
       (kind === "all" || r.tx.kind === kind) &&
-      (category === "all" || (r.tx.kind === "expense" && r.tx.categoryId === category)) &&
+      (category === "all" || (r.tx.kind !== "income" && r.tx.categoryId === category)) &&
       (source === "all" || (r.tx.cardId ? `card:${r.tx.cardId}` : `account:${r.tx.accountId}`) === source) &&
       (!q || r.tx.description.toLowerCase().includes(q) || categoryById(r.tx.categoryId).label.toLowerCase().includes(q)),
   );
   const filtered = rows.length !== all.length;
-  const filteredTotal = rows.reduce((s, r) => s + (r.tx.kind === "income" ? r.amount : -r.amount), 0);
+  const filteredTotal = rows.reduce((s, r) => s + (r.tx.kind === "expense" ? -r.amount : r.amount), 0);
 
   const groups: { day: string; date: Date; rows: Row[] }[] = [];
   for (const r of rows) {
@@ -152,12 +153,13 @@ export function TransactionsPage() {
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por descrição ou categoria" aria-label="Buscar lançamentos" className={cn(inputClass, "pl-9")} />
         </div>
-        <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1 lg:w-64">
+        <div className="grid grid-cols-4 gap-1 rounded-xl bg-muted p-1 lg:w-80">
           {(
             [
               ["all", "Todos"],
               ["expense", "Gastos"],
               ["income", "Entradas"],
+              ["refund", "Reembolsos"],
             ] as const
           ).map(([v, l]) => (
             <button key={v} type="button" onClick={() => setKind(v)} className={cn("rounded-lg py-1.5 text-xs font-medium text-muted-foreground", kind === v && "bg-card text-foreground shadow-sm")}>
@@ -248,8 +250,9 @@ export function TransactionsPage() {
                 <ul>
                   {g.rows.map((r) => {
                     const cat = categoryById(r.tx.categoryId);
-                    const Icon = r.tx.kind === "income" ? ArrowDownLeft : cat.icon;
-                    const color = r.tx.kind === "income" ? "var(--income)" : cat.color;
+                    const refund = r.tx.kind === "refund";
+                    const Icon = r.tx.kind === "income" ? ArrowDownLeft : refund ? Undo2 : cat.icon;
+                    const color = r.tx.kind === "expense" ? cat.color : "var(--income)";
                     const isSel = selected.has(r.tx.id);
                     const pseudo = r.tx.id.startsWith("split:");
                     const paidBy = pseudo ? data.splits.find((x) => `split:${x.id}` === r.tx.id)?.payerId : undefined;
@@ -260,18 +263,28 @@ export function TransactionsPage() {
                         ) : (
                           <input type="checkbox" checked={isSel} onChange={() => toggle(r.tx.id)} aria-label={`Selecionar ${r.tx.description}`} className="size-4 shrink-0 accent-[var(--primary)]" />
                         )}
-                        <button type="button" onClick={() => (pseudo ? router.push("/dividir") : setEditing(r.tx))} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                        <button type="button" onClick={() => (pseudo ? router.push("/dividir") : refund ? openRefund({ edit: r.tx }) : setEditing(r.tx))} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                           <span className="grid size-10 shrink-0 place-items-center rounded-xl" style={{ background: `color-mix(in oklch, ${color} 16%, transparent)`, color }}>
                             <Icon className="size-[18px]" />
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-medium">
+                              {refund && <span className="text-income">Reembolso · </span>}
                               {r.tx.description}
                               {r.total && <span className="font-normal text-muted-foreground"> · parcela {r.n}/{r.total}</span>}
                             </span>
                             <span className="block truncate text-xs text-muted-foreground">
-                              {r.tx.kind === "income" ? "Entrada" : cat.label} · {pseudo ? `${data.people.find((p) => p.id === paidBy)?.name ?? "Outra pessoa"} pagou, sua parte` : sourceName(r.tx)}
+                              {r.tx.kind === "income" ? "Entrada" : refund && r.tx.categoryId === "anterior" ? "Compra antiga, fora do app" : refund && r.tx.cancelFrom ? `${cat.label} · parcelas canceladas` : cat.label} · {pseudo ? `${data.people.find((p) => p.id === paidBy)?.name ?? "Outra pessoa"} pagou, sua parte` : sourceName(r.tx)}
                               {isNoBalanceTx(data, r.tx.id) && " · já estava no saldo"}
+                              {r.tx.kind === "expense" &&
+                                (() => {
+                                  const back = refundedAmount(data, r.tx.id);
+                                  return back > 0 ? (
+                                    <span className="text-income">
+                                      {" "}· reembolsado <Money value={back} /> de <Money value={r.tx.amount} />
+                                    </span>
+                                  ) : null;
+                                })()}
                               {isInBillTx(data, r.tx.id) && " · já estava na fatura"}
                               {(() => {
                                 const sp = splitOf(r.tx.id);
@@ -292,8 +305,13 @@ export function TransactionsPage() {
                               )}
                             </span>
                           </span>
-                          <Money value={r.tx.kind === "income" ? r.amount : -r.amount} signed={r.tx.kind === "income"} className="shrink-0 text-sm font-semibold" />
+                          <Money value={r.tx.kind === "expense" ? -r.amount : r.amount} signed={r.tx.kind !== "expense"} className={cn("shrink-0 text-sm font-semibold", refund && "text-income")} />
                         </button>
+                        {r.tx.kind === "expense" && !pseudo && (
+                          <Button variant="ghost" size="icon-sm" aria-label={`Reembolsar ${r.tx.description}`} title="Reembolsar" className="text-muted-foreground" onClick={() => openRefund({ txId: r.tx.id })}>
+                            <Undo2 className="size-3.5" />
+                          </Button>
+                        )}
                       </li>
                     );
                   })}

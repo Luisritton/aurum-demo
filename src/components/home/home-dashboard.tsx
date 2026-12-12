@@ -119,7 +119,7 @@ export function HomeDashboard() {
           <UpcomingPanel items={upcomingWeek(data, now)} onTogglePaid={togglePaid} />
         </div>
         <div className="lg:col-span-4">
-          <RecentPanel entries={monthSpending(data, y, m)} data={data} />
+          <RecentPanel entries={monthSpending(data, y, m).filter((e) => e.amount > 0)} data={data} />
         </div>
         <div className="lg:col-span-4">
           <InstallmentsPanel months={installmentsAhead(data, now)} />

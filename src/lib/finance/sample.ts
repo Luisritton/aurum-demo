@@ -136,6 +136,11 @@ export function buildSampleData(now: Date): FinanceData {
   add({ date: day(20), description: "Hotel em Lisboa", amount: 1800, kind: "expense", categoryId: "lazer", cardId: "azul" });
   const hotelId = `t${id}`;
   add({ date: day(25), description: "Fone para o Téo", amount: 1200, kind: "expense", categoryId: "compras", cardId: "azul", installments: 6 });
+  // Reembolsos: parte do tênis voltou como crédito no cartão; uma compra antiga, fora do app, voltou na conta.
+  const tenis = transactions.find((t) => t.description === "Tênis de corrida");
+  if (tenis) add({ date: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 10), description: tenis.description, amount: 150, kind: "refund", categoryId: tenis.categoryId, cardId: tenis.cardId, refundOf: tenis.id });
+  add({ date: day(6), description: "Cadeira de escritório devolvida", amount: 420, kind: "refund", categoryId: "anterior", accountId: "conta3" });
+
   const foneId = `t${id}`;
 
   // Parcelamento com outra pessoa (videogame no cartão de um amigo) e um financiamento com data de fim.

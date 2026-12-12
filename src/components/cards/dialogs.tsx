@@ -1,12 +1,14 @@
 "use client";
 
 import * as React from "react";
+import { Undo2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Money } from "@/components/money";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { activeAccounts, type Bill } from "@/lib/finance/calc";
+import { openRefund } from "@/components/refunds/refund-dialog";
+import { activeAccounts, cardBills, type Bill } from "@/lib/finance/calc";
 import type { Account, CreditCard } from "@/lib/finance/types";
 import { useFinance } from "@/lib/finance/use-finance";
 import { formatBRL, parseBRL, toInputBRL } from "@/lib/format";
@@ -17,10 +19,13 @@ const fmtDate = (d: Date) => d.toLocaleDateString("pt-BR", { day: "2-digit", mon
 
 /* ---------- Pagar fatura ---------- */
 
-function PayBillForm({ card, bill, onDone }: { card: CreditCard; bill: Bill; onDone: () => void }) {
+function PayBillForm({ card, bill: start, onDone }: { card: CreditCard; bill: Bill; onDone: () => void }) {
   const f = useFinance()!;
   const accounts = activeAccounts(f.data);
-  const [amount, setAmount] = React.useState(toInputBRL(bill.remaining));
+  // Sempre a fatura atual (um reembolso lançado com a janela aberta já baixa o valor).
+  const bill = cardBills(f.data, card, f.now).find((b) => b.due.getTime() === start.due.getTime()) ?? start;
+  const [typed, setAmount] = React.useState<string | null>(null);
+  const amount = typed ?? toInputBRL(bill.remaining);
   const [accountId, setAccountId] = React.useState(accounts.some((a) => a.id === card.payerAccountId) ? card.payerAccountId : accounts[0]?.id ?? "");
   const value = parseBRL(amount);
   const error = value === null || value <= 0 ? "Informe um valor" : value > bill.remaining + 0.001 ? `O máximo é ${formatBRL(bill.remaining)}` : undefined;
@@ -58,6 +63,16 @@ function PayBillForm({ card, bill, onDone }: { card: CreditCard; bill: Bill; onD
           <Money value={bill.remaining} className="font-semibold text-primary" />
         </div>
       </div>
+      <button
+        type="button"
+        onClick={() => {
+          setAmount(null);
+          openRefund({ source: `card:${card.id}`, billDue: bill.due.getTime() });
+        }}
+        className="-mt-1 flex w-fit items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+      >
+        <Undo2 className="size-3.5" /> Teve reembolso nesta fatura?
+      </button>
       <Field label="Valor a pagar" error={error} hint={partial ? `Pagamento parcial: a fatura fica com ${formatBRL(bill.remaining - (value ?? 0))} em aberto.` : "Valor total da fatura. Mude se for pagar só uma parte."}>
         <MoneyField value={amount} onChange={setAmount} invalid={!!error} autoFocus ariaLabel="Valor a pagar" />
       </Field>

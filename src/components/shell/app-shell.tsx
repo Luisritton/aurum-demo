@@ -1,4 +1,5 @@
 import { CalculatorHost } from "@/components/splits/calculator";
+import { RefundHost } from "@/components/refunds/refund-dialog";
 import { CommandMenu } from "./command-menu";
 import { Header } from "./header";
 import { MobileNav } from "./mobile-nav";
@@ -20,6 +21,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <CommandMenu />
       <QuickAdd />
       <CalculatorHost />
+      <RefundHost />
     </div>
   );
 }

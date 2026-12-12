@@ -46,17 +46,25 @@ export type CreditCard = {
   archived?: boolean;
 };
 
-/** Um gasto ou entrada. Compras parceladas no cartão guardam o valor TOTAL e o número de parcelas. */
+/**
+ * Um gasto, uma entrada ou um reembolso. Compras parceladas no cartão guardam o valor TOTAL e o número de parcelas.
+ * Reembolso ("refund"): no cartão vira crédito na fatura aberta; na conta soma no saldo. Desconta do gasto da
+ * categoria (a não ser "anterior": compra antiga, fora do app, que não muda nenhuma categoria).
+ */
 export type Transaction = {
   id: string;
   date: Date;
   description: string;
   amount: number;
-  kind: "expense" | "income";
+  kind: "expense" | "income" | "refund";
   categoryId: CategoryId;
   accountId?: string;
   cardId?: string;
   installments?: number;
+  /** Reembolso: compra do app que foi reembolsada. */
+  refundOf?: string;
+  /** Reembolso de compra parcelada que cancela as parcelas a partir desta (não vira crédito na fatura). */
+  cancelFrom?: number;
 };
 
 export type FixedBill = {

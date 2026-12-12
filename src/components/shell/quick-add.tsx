@@ -18,6 +18,7 @@ import { isInBillTx, isNoBalanceTx } from "@/lib/finance/store";
 import { useFinance } from "@/lib/finance/use-finance";
 import { formatBRL, parseBRL, toInputBRL } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { openRefund } from "@/components/refunds/refund-dialog";
 
 /** Data local no formato do campo de data (aaaa-mm-dd), sem pular de dia por fuso horário. */
 const toInputDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -49,7 +50,12 @@ function TransactionForm({ tx, onDone, onDelete, onPerson }: { tx?: Transaction;
   const cards = activeCards(f.data);
   const accounts = activeAccounts(f.data);
 
-  const [kind, setKind] = React.useState<"expense" | "income">(tx?.kind ?? "expense");
+  const [kind, setKindState] = React.useState<"expense" | "income">(tx?.kind === "income" ? "income" : "expense");
+  const setKind = (v: "expense" | "income" | "refund") => {
+    if (v !== "refund") return setKindState(v);
+    onDone();
+    openRefund();
+  };
   const [amount, setAmount] = React.useState(tx ? toInputBRL(tx.amount) : "");
   const [description, setDescription] = React.useState(tx?.description ?? "");
   // Categoria automática: ao digitar, usa a categoria da última vez com a mesma descrição (até você escolher outra).
@@ -160,6 +166,7 @@ function TransactionForm({ tx, onDone, onDelete, onPerson }: { tx?: Transaction;
         options={[
           { value: "expense", label: "Gasto", activeClass: "text-expense" },
           { value: "income", label: "Entrada", activeClass: "text-income" },
+          ...(tx ? [] : [{ value: "refund" as const, label: "Reembolso", activeClass: "text-income" }]),
         ]}
       />
 

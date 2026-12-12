@@ -1,6 +1,6 @@
 // Cálculos da tela de Parcelamentos: compras parceladas nos cartões, parcelamentos com outras pessoas
 // e "outros parcelamentos" (contas fixas com data de fim, como empréstimos e financiamentos).
-import { billActiveIn, billPaidKey, cardCharges, cardSummary, dateIn, debtParcelIn, firstDueDate, startOfDay } from "./calc";
+import { billActiveIn, billPaidKey, cardCharges, chargedInstallments, cardSummary, dateIn, debtParcelIn, firstDueDate, startOfDay } from "./calc";
 import { splitEqually } from "./splits";
 import type { CreditCard, FinanceData, FixedBill, Transaction } from "./types";
 
@@ -56,11 +56,13 @@ export function cardPlans(data: FinanceData, now: Date): CardPlan[] {
     if (tx.kind !== "expense" || !tx.cardId || (tx.installments ?? 1) < 2) continue;
     const card = data.cards.find((c) => c.id === tx.cardId);
     if (!card) continue;
-    const total = tx.installments!;
+    // Parcelas canceladas por reembolso saem do plano.
+    const total = chargedInstallments(data, tx);
+    if (total < 1) continue;
     const first = firstDueDate(card, tx.date);
     const dues = Array.from({ length: total }, (_, k) => dateIn(first.getFullYear(), first.getMonth() + k, card.dueDay));
     const done = dues.filter((d) => d < today).length;
-    const parcels = splitEqually(tx.amount, total);
+    const parcels = splitEqually(tx.amount, tx.installments!).slice(0, total);
     const last = dues[total - 1];
     const finished = done >= total;
     out.push({
